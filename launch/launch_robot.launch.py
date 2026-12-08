@@ -45,6 +45,10 @@ def generate_launch_description():
     
 
 
+    # Start robot_state_publisher after controller_manager so controller_manager
+    # is already subscribed when /robot_description is published
+    delayed_rsp = TimerAction(period=2.0, actions=[rsp])
+
     controller_params_file = os.path.join(get_package_share_directory(package_name),'config','my_controllers.yaml')
 
     # In ROS 2 Jazzy, ros2_control_node subscribes to the /robot_description topic directly
@@ -53,8 +57,6 @@ def generate_launch_description():
         executable="ros2_control_node",
         parameters=[controller_params_file]
     )
-
-    delayed_controller_manager = TimerAction(period=3.0, actions=[controller_manager])
 
     diff_drive_spawner = Node(
         package="controller_manager",
@@ -82,31 +84,12 @@ def generate_launch_description():
         )
     )
 
-
-    # Code for delaying a node (I haven't tested how effective it is)
-    # 
-    # First add the below lines to imports
-    # from launch.actions import RegisterEventHandler
-    # from launch.event_handlers import OnProcessExit
-    #
-    # Then add the following below the current diff_drive_spawner
-    # delayed_diff_drive_spawner = RegisterEventHandler(
-    #     event_handler=OnProcessExit(
-    #         target_action=spawn_entity,
-    #         on_exit=[diff_drive_spawner],
-    #     )
-    # )
-    #
-    # Replace the diff_drive_spawner in the final return with delayed_diff_drive_spawner
-
-
-
     # Launch them all!
     return LaunchDescription([
-        rsp,
+        controller_manager,
+        delayed_rsp,
         # joystick,
         twist_mux,
-        delayed_controller_manager,
         delayed_diff_drive_spawner,
         delayed_joint_broad_spawner
     ])
